@@ -9,15 +9,15 @@ function print(name: string, buf: Buffer) {
 }
 
 // 部品のまわりに余白を付けて撮る。ポインターは画面の外に出しておく（ホバーの見た目が写らないように）。
-async function shotAround(page: Page, target: Locator, name: string, pad = 24) {
+async function shotAround(page: Page, target: Locator, name: string, pad = 24, padY = pad) {
     await target.scrollIntoViewIfNeeded();
     const box = await target.boundingBox();
     if (!box) throw new Error(`${name}: 位置が取れない`);
     const vp = page.viewportSize()!;
     const x = Math.max(0, box.x - pad);
-    const y = Math.max(0, box.y - pad);
-    const clip = { x, y, width: Math.min(vp.width - x, box.width + pad * 2), height: Math.min(vp.height - y, box.height + pad * 2) };
-    print(name, await page.screenshot({ clip }));
+    const y = Math.max(0, box.y - padY);
+    const clip = { x, y, width: Math.min(vp.width - x, box.width + pad * 2), height: Math.min(vp.height - y, box.height + padY * 2) };
+    print(name, await page.screenshot({ clip, animations: "disabled", caret: "hide" }));
 }
 
 async function pointerAway(page: Page) {
@@ -46,10 +46,10 @@ test("新しい部品", async ({ page }) => {
     await expect(disclosure).toBeVisible();
     await pointerAway(page);
     await page.evaluate(() => window.scrollTo(0, 0));
-    print("2-confirm-disclosure-closed", await page.screenshot());
+    print("2-confirm-disclosure-closed", await page.screenshot({ animations: "disabled", caret: "hide" }));
     await disclosure.click();
     await pointerAway(page);
-    await shotAround(page, disclosure.locator(".."), "3-disclosure-open");
+    await shotAround(page, disclosure.locator(".."), "3-disclosure-open", 24, 8);
 
     await page.getByRole("button", { name: "申請する" }).click();
     const steps = page.getByRole("region", { name: "このあとの流れ" });
@@ -60,5 +60,5 @@ test("新しい部品", async ({ page }) => {
     await pointerAway(page);
     await shotAround(page, steps, "5-accordion-open");
     await page.evaluate(() => window.scrollTo(0, 0));
-    print("6-complete-page", await page.screenshot({ fullPage: true }));
+    print("6-complete-page", await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide" }));
 });
