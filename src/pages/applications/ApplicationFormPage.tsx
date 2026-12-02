@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { applicationQueries, createApplication, invalidateApplications, updateApplication } from "@/api/applications";
 import { useMutation, useQuery } from "@/api/query";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { ActionPanel } from "@/components/ui/ActionPanel";
 import type { BreadcrumbItem } from "@/components/ui/Breadcrumb";
 import { ErrorPage } from "@/components/ui/ErrorPage";
@@ -345,6 +346,9 @@ function ApplicationForm({ mode, application }: { mode: "create" | "edit"; appli
                         <p className="m-0 text-16 leading-body tracking-2 text-text">
                             内容に誤りがなければ「{isEdit ? "更新する" : "申請する"}」を押してください。直す場合は「修正する」で入力の画面に戻ります。
                         </p>
+                        <Disclosure summary={isEdit ? "更新したあとに内容を直すには" : "申請したあとに内容を直すには"}>
+                            <p className="m-0">申請の詳細の画面の「編集」から直せます。直したことは、履歴に残ります。</p>
+                        </Disclosure>
                     </div>
                     {submitError && (
                         <NotificationBanner

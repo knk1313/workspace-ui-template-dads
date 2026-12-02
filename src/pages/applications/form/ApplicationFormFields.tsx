@@ -69,7 +69,7 @@ export function ApplicationFormFields({ values, errors, onChange, minDate, keptA
                 </FormField>
                 <FormField
                     id={fieldId("amount")}
-                    label="申請額（円）"
+                    label="申請額"
                     requirement={amountRequired ? "required" : "optional"}
                     supportText="補助金と許認可の申請では必須です。円単位の数字で入力してください（全角数字やカンマ区切りでも入力できます）。"
                     errorText={errorOf("amount")}
@@ -78,6 +78,7 @@ export function ApplicationFormFields({ values, errors, onChange, minDate, keptA
                         name="amount"
                         inputMode="numeric"
                         autoComplete="off"
+                        suffix="円"
                         block={false}
                         className="w-full md:w-80"
                         value={values.amount}

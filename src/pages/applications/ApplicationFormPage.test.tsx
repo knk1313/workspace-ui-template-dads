@@ -31,6 +31,8 @@ describe("ApplicationFormPage（新規）", () => {
         expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
         expect(screen.getByLabelText(/^件名/)).toHaveAccessibleDescription(/40文字以内/);
         expect(screen.getByLabelText(/^申請額/)).toHaveAttribute("inputmode", "numeric");
+        // 単位は入力欄の外に置き、説明の先頭として読ませる
+        expect(screen.getByLabelText(/^申請額/)).toHaveAccessibleDescription(/^円 補助金と許認可/);
         expect(screen.getByLabelText(/^メールアドレス/)).toHaveAttribute("autocomplete", "email");
         expect(screen.getByLabelText(/^電話番号/)).toHaveAttribute("inputmode", "tel");
         expect(screen.getByRole("switch", { name: "優先対応" })).toHaveAttribute("aria-checked", "false");
@@ -103,6 +105,11 @@ describe("ApplicationFormPage（新規）", () => {
         expect(screen.getByText(/^2099年12月1日（.）$/)).toBeInTheDocument();
         expect(screen.getByText("申請書.pdf")).toBeInTheDocument();
         expect(screen.getByRole("navigation", { name: "手続きの流れ" }).querySelector('[aria-current="step"]')).toHaveTextContent("確認");
+        // 申請したあとの直し方は、開いたときだけ見せる
+        const howToEdit = screen.getByRole("button", { name: "申請したあとに内容を直すには" });
+        expect(howToEdit).toHaveAttribute("aria-expanded", "false");
+        await user.click(howToEdit);
+        expect(screen.getByText(/^申請の詳細の画面の「編集」から直せます/)).toBeVisible();
         await expectNoA11yViolations(container);
 
         // 修正する → 入力値を保ったまま入力画面へ戻る
@@ -116,6 +123,13 @@ describe("ApplicationFormPage（新規）", () => {
         expect(screen.getByText(/^R08-\d{6}$/)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "申請一覧へ" })).toHaveAttribute("href", "/applications");
         expect(screen.getByRole("link", { name: "この申請を開く" })).toHaveAttribute("href", expect.stringMatching(/^\/applications\/app-new-\d+$/));
+        // このあとの流れは、見出しの付いた開閉の項目にする（最初はすべて閉じている）
+        expect(screen.getByRole("heading", { level: 2, name: "このあとの流れ" })).toBeInTheDocument();
+        const order = screen.getByRole("button", { name: "審査の順番" });
+        expect(screen.getByRole("heading", { level: 3, name: "審査の順番" })).toContainElement(order);
+        expect(order).toHaveAttribute("aria-expanded", "false");
+        await user.click(screen.getByRole("button", { name: "問い合わせ先" }));
+        expect(screen.getByText(/^申請管理システムのヘルプデスク/)).toBeVisible();
         await expectNoA11yViolations(container);
 
         // 続けて申請する → 空の入力画面に戻る
