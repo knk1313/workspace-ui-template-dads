@@ -73,6 +73,37 @@ describe("Input + FormField", () => {
         expect(screen.getByRole("group", { name: /連絡方法/ })).toHaveAccessibleDescription("いずれかを選んでください");
     });
 
+    it("prefixとsuffixを入力欄の外に置き、説明の先頭として読ませる", () => {
+        render(
+            <>
+                <FormField label="申請額" supportText="円単位の数字で入力してください" errorText="＊申請額を入力してください">
+                    <Input suffix="円" block={false} className="w-80" />
+                </FormField>
+                <FormField label="ウェブサイト">
+                    <Input prefix="https://" />
+                </FormField>
+            </>,
+        );
+        const amount = screen.getByRole("textbox", { name: "申請額" });
+        expect(amount).toHaveAccessibleDescription("円 円単位の数字で入力してください ＊申請額を入力してください");
+        expect(amount).toHaveClass("w-80", "min-w-0");
+        expect(amount).not.toHaveClass("w-full");
+        // 単位は入力欄の外（兄弟要素）で、入力欄のあとに並ぶ
+        const unit = screen.getByText("円");
+        expect(amount.parentElement).toContainElement(unit);
+        expect(amount.compareDocumentPosition(unit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        const site = screen.getByRole("textbox", { name: "ウェブサイト" });
+        expect(site).toHaveAccessibleDescription("https://");
+        expect(site).toHaveClass("w-full");
+        expect(site.compareDocumentPosition(screen.getByText("https://")) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+
+    it("prefixもsuffixもなければ、入力欄を包む要素を作らない", () => {
+        const { container } = render(<Input aria-label="単体" />);
+        expect(container.firstElementChild?.tagName).toBe("INPUT");
+    });
+
     it("アクセシビリティ違反がない", async () => {
         const { container } = render(
             <div>
@@ -81,6 +112,9 @@ describe("Input + FormField", () => {
                 </FormField>
                 <FormField label="任意項目" requirement="optional" direction="horizontal">
                     <Input />
+                </FormField>
+                <FormField label="申請額" supportText="円単位の数字で入力してください">
+                    <Input suffix="円" inputMode="numeric" />
                 </FormField>
             </div>,
         );
