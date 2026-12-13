@@ -112,8 +112,23 @@ function EditApplicationForm() {
     const { id = "" } = useParams();
     const detail = useQuery(applicationQueries.detail(id));
     const application = detail.data?.application;
+    // 開いたときの読み込み直しが終わった申請の id。キャッシュに古い詳細が残っていても（一覧で担当者を変えたあとなど）、
+    // 新しい内容が届くまではフォームを作らない。フォームは開いたときの値を初期値に固めるので、古い値で作ると、
+    // 保存したときにほかの画面での変更を古い値で上書きしてしまう。
+    const [revalidatedId, setRevalidatedId] = useState<string>();
+    const { reload } = detail;
+    useEffect(() => {
+        let active = true;
+        // useQuery が開いたときに始めた通信にまとまる（二重には送らない）。失敗しても待つのはやめ、今の結果で描く
+        void reload().then(() => {
+            if (active) setRevalidatedId(id);
+        });
+        return () => {
+            active = false;
+        };
+    }, [id, reload]);
 
-    if (detail.isLoading) {
+    if (detail.isLoading || revalidatedId !== id) {
         return (
             <div className="flex flex-col gap-6" aria-busy="true">
                 <p role="status" className="sr-only">

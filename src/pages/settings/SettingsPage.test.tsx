@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { setMockOptions } from "@/api/mock";
 import { getNotificationSettings, getProfile } from "@/api/settings";
@@ -175,6 +175,24 @@ describe("SettingsPage", () => {
         // 失敗した2つは、どちらも切り替える前（保存されている値）に戻る
         expect(submitted).toHaveAttribute("aria-checked", String(before.submitted !== "true"));
         expect(weekly).toHaveAttribute("aria-checked", String(before.weekly !== "true"));
+    });
+
+    it("通知方法の保存中にスイッチを切り替えても、保存した通知方法を古い値に戻さず、画面のスイッチも戻さない", async () => {
+        const { user } = await renderLoaded("/settings?tab=notifications");
+        const before = await getNotificationSettings();
+        await user.click(screen.getByRole("checkbox", { name: "メール" }));
+        const weekly = screen.getByRole("switch", { name: "週次のまとめ" });
+        // 保存の通信が終わる前に、スイッチを切り替える
+        fireEvent.submit(screen.getByRole("button", { name: "保存する" }).closest("form")!);
+        fireEvent.click(weekly);
+        expect(await screen.findByText("通知方法を保存しました")).toBeInTheDocument();
+        await waitFor(async () => {
+            const saved = await getNotificationSettings();
+            expect(saved.channels.email).toBe(!before.channels.email);
+            expect(saved.weeklyDigest).toBe(!before.weeklyDigest);
+        });
+        expect(screen.getByRole("checkbox", { name: "メール" })).toHaveProperty("checked", !before.channels.email);
+        expect(weekly).toHaveAttribute("aria-checked", String(!before.weeklyDigest));
     });
 
     it("「動作の確認」で通信を失敗させると、読み込めなかった画面にエラーと「再読み込み」が出る", async () => {

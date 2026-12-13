@@ -2,9 +2,11 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { expectNoA11yViolations } from "@/test/axe";
 import { renderApp } from "@/test/renderApp";
-import { getApplication } from "@/api/applications";
+import { applicationQueries, assignApplications, getApplication } from "@/api/applications";
 import { setMockOptions } from "@/api/mock";
+import { setQueryData } from "@/api/query";
 import { APPLICATIONS } from "@/mocks/applications";
+import { STAFF_PROFILES } from "@/mocks/staff";
 
 type User = ReturnType<typeof renderApp>["user"];
 
@@ -229,6 +231,26 @@ describe("ApplicationFormPage（編集）", () => {
         expect(screen.getByRole("combobox", { name: /^担当者/ })).toHaveValue(app.assignee);
         expect(within(screen.getByRole("navigation", { name: "手続きの流れ" })).getAllByRole("listitem")).toHaveLength(2);
         await expectNoA11yViolations(container);
+    });
+
+    it("キャッシュに古い詳細が残っていても、読み込み直した値で初期化し、更新でほかの画面の変更を戻さない", async () => {
+        // 詳細を開いたあと、一覧で担当者を変えた状態（キャッシュには変える前の詳細が残る）
+        const cached = (await getApplication(app.id))!;
+        setQueryData(applicationQueries.detail(app.id), () => cached);
+        const other = Object.keys(STAFF_PROFILES).find((name) => name !== app.assignee)!;
+        await assignApplications([app.id], other);
+
+        const { user } = renderApp(`/applications/${app.id}/edit`);
+        // 読み込み直しが終わるまでは、古い値でフォームを作らない
+        expect(screen.queryByRole("combobox", { name: /^担当者/ })).not.toBeInTheDocument();
+        expect(await screen.findByRole("combobox", { name: /^担当者/ })).toHaveValue(other);
+
+        await user.click(screen.getByRole("checkbox", { name: "記載内容に誤りがないことを確かめた" }));
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        await user.click(screen.getByRole("button", { name: "更新する" }));
+        await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "申請を編集" })).not.toBeInTheDocument());
+        const { application } = (await getApplication(app.id))!;
+        expect(application.assignee).toBe(other);
     });
 
     it("確認後に「更新する」で詳細画面へ戻ってトーストを出す", async () => {

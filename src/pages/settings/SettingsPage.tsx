@@ -313,9 +313,15 @@ function NotificationsTab() {
 
 type EventKey = "onSubmitted" | "onReturned" | "weeklyDigest";
 
+/** 前の保存が終わってから、その時点の内容を保存する（保存を並べた順に書き込むため）。 */
+async function saveNotificationSettingsAfter(previous: Promise<void>, read: () => NotificationSettings): Promise<NotificationSettings> {
+    await previous;
+    return saveNotificationSettings(read());
+}
+
 function NotificationsForm({ settings }: { settings: NotificationSettings }) {
     const { toast } = useToast();
-    const saveChannels = useMutation(saveNotificationSettings);
+    const saveChannels = useMutation(saveNotificationSettingsAfter);
     // スイッチは切り替えた時点で反映する（DADS: 保存ボタンで確定する項目にはスイッチを使わない）。
     // 通信の結果を待たずに画面へ反映し（楽観的な更新）、失敗したら元に戻して知らせる。
     // 通知方法はまとめて確定したいのでチェックボックス + 保存ボタンにする。
@@ -357,8 +363,16 @@ function NotificationsForm({ settings }: { settings: NotificationSettings }) {
         }
         setChannelError(undefined);
         try {
-            const result = await saveChannels.run({ ...settings, channels: { email: byEmail, inApp } });
-            setQueryData(NOTIFICATIONS, () => result);
+            // 通知方法の保存も、スイッチの保存と同じ列に並べる。別々に送ると、あとから届いたほうが、もう一方の古い値を含んだ内容で書き直してしまう。
+            // 送るのは、順番が来た時点の画面の状態（保存の間に切り替えたスイッチも含む）
+            const channels = { email: byEmail, inApp };
+            const save = saveChannels.run(saving.current, () => ({ ...settings, ...getQueryData(NOTIFICATIONS), channels })).then((result) => {
+                // 結果は通知方法だけを反映する（丸ごと置き換えると、保存の間に切り替えたスイッチの表示が戻ってしまう）。
+                // 列の次の保存が新しい通知方法を送るよう、反映してから次へ進める
+                setQueryData(NOTIFICATIONS, (prev) => ({ ...(prev ?? settings), channels: result.channels }));
+            });
+            saving.current = save.catch(() => {});
+            await save;
             toast({ type: "success", title: "通知方法を保存しました" });
         } catch {
             toast({ type: "error", title: "通知方法を保存できませんでした", description: "時間をおいて、もう一度保存してください。" });
