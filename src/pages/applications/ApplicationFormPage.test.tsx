@@ -1,10 +1,10 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { expectNoA11yViolations } from "@/test/axe";
 import { renderApp } from "@/test/renderApp";
 import { applicationQueries, assignApplications, getApplication } from "@/api/applications";
 import { setMockOptions } from "@/api/mock";
-import { setQueryData } from "@/api/query";
+import { clearQueryCache, setQueryData } from "@/api/query";
 import { APPLICATIONS } from "@/mocks/applications";
 import { STAFF_PROFILES } from "@/mocks/staff";
 
@@ -138,6 +138,20 @@ describe("ApplicationFormPage（新規）", () => {
         await user.click(screen.getByRole("button", { name: "続けて申請する" }));
         expect(screen.getByLabelText(/^件名/)).toHaveValue("");
         expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "申請内容の入力" }));
+    });
+
+    it("「優先対応」をオンにして申請すると、確認画面に出した値を申請に保存する", async () => {
+        const { user } = renderApp("/applications/new");
+        await fillValidForm(user);
+        await user.click(screen.getByRole("switch", { name: "優先対応" }));
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        expect(screen.getByText("希望する")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "申請する" }));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByText("申請の受付完了")));
+        const id = screen.getByRole("link", { name: "この申請を開く" }).getAttribute("href")!.split("/").pop()!;
+        const { application } = (await getApplication(id))!;
+        expect(application.priority).toBe(true);
     });
 
     it("下書き保存でトーストを表示し、保存した直後に離れても破棄の確認を出さない", async () => {
@@ -275,6 +289,26 @@ describe("ApplicationFormPage（編集）", () => {
         await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "申請を編集" })).not.toBeInTheDocument());
         const { application } = (await getApplication(app.id))!;
         expect(application.email).toBe("changed@example.jp");
+    });
+
+    it("「優先対応」も保存し、次に編集するときの初期値にする", async () => {
+        expect(app.priority).toBe(false);
+        const { user } = renderApp(`/applications/${app.id}/edit`);
+        const priority = await screen.findByRole("switch", { name: "優先対応" });
+        expect(priority).toHaveAttribute("aria-checked", "false");
+        await user.click(priority);
+        await user.click(screen.getByRole("checkbox", { name: "記載内容に誤りがないことを確かめた" }));
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        expect(screen.getByText("希望する")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "更新する" }));
+        await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "申請を編集" })).not.toBeInTheDocument());
+        const { application } = (await getApplication(app.id))!;
+        expect(application.priority).toBe(true);
+        cleanup();
+        clearQueryCache();
+
+        renderApp(`/applications/${app.id}/edit`);
+        expect(await screen.findByRole("switch", { name: "優先対応" })).toHaveAttribute("aria-checked", "true");
     });
 
     it("フォームで扱わない形式の添付ファイルは、更新しても消えない", async () => {

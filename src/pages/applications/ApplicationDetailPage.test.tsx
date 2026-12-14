@@ -79,6 +79,7 @@ describe("ApplicationDetailPage", () => {
             phone: "",
             desiredDate: "2099-12-01",
             assignee: "",
+            priority: false,
             attachments: [
                 { name: "scan.pdf", size: 1024 },
                 { name: "scan.pdf", size: 2048 },
