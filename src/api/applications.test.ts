@@ -12,6 +12,7 @@ const input: ApplicationInput = {
     phone: "",
     desiredDate: "2099-12-01",
     assignee: "",
+    priority: false,
     attachments: [],
 };
 

@@ -65,6 +65,7 @@ function initialValues(application: Application | undefined): ApplicationFormVal
         phone: application.phone,
         desiredDate: application.desiredDate,
         assignee: application.assignee,
+        priority: application.priority,
         attachments: toFormFiles(application.attachments),
         memo: application.memo ?? "",
         // 確認事項は編集のたびに改めて確認してもらう
@@ -96,6 +97,7 @@ function toInput(values: ApplicationFormValues, kept: Application["attachments"]
         phone: values.phone.trim(),
         desiredDate: values.desiredDate,
         assignee: values.assignee,
+        priority: values.priority,
         attachments: [...values.attachments.map((f) => ({ name: f.name, size: f.size })), ...kept],
         memo: values.memo.trim() || undefined,
     };
