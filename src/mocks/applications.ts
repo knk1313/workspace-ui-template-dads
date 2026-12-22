@@ -63,6 +63,7 @@ export function generateApplications(count = 64): Application[] {
             status,
             amount: hasAmount ? Math.floor(r(8) * 48 + 2) * 50000 : 0,
             assignee: ASSIGNEES[Math.floor(r(9) * ASSIGNEES.length)],
+            priority: false,
             submittedAt: new Date(submitted).toISOString(),
             updatedAt: new Date(Math.min(updated, base)).toISOString(),
             attachments:

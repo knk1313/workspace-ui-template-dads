@@ -49,6 +49,8 @@ export type Application = {
     desiredDate: string;
     /** 担当者。 */
     assignee: string;
+    /** 優先対応を希望するか（申請フォームの「優先対応」）。 */
+    priority: boolean;
     /** ISO 8601 */
     submittedAt: string;
     /** ISO 8601 */
@@ -105,7 +107,7 @@ export type ApplicationListPage = {
 /** 申請の作成・更新で送る内容。 */
 export type ApplicationInput = Pick<
     Application,
-    "title" | "category" | "amount" | "applicant" | "organization" | "email" | "phone" | "desiredDate" | "assignee"
+    "title" | "category" | "amount" | "applicant" | "organization" | "email" | "phone" | "desiredDate" | "assignee" | "priority"
 > & {
     attachments: Application["attachments"];
     memo?: string;
