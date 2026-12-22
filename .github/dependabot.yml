@@ -17,6 +17,12 @@ updates:
       # typescript-eslint が TypeScript 7 に対応するまで、メジャーは上げない（対応したらこの行を消す）
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # 単体テストが通らない版だけを飛ばす。次の版が出たら、また PR が届く
+      - dependency-name: jsdom
+        versions: [">=31.1.0 <=31.3.0"]
+      # jsdom の中でグラフが描画されず、グラフの単体テストが通らない
+      - dependency-name: recharts
+        versions: ["3.11.3"]
     groups:
       playwright:
         patterns: ["@playwright/test", "@axe-core/playwright"]
