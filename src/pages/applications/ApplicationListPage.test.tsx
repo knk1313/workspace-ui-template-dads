@@ -102,6 +102,25 @@ describe("ApplicationListPage", () => {
         expect(await screen.findByText(`全${APPLICATIONS.length}件中1〜20件`)).toBeInTheDocument();
     });
 
+    it("「元に戻す」に失敗しても、案内のとおりもう一度「元に戻す」を押せる", async () => {
+        const { user } = await renderList();
+        const first = rowHeaders()[0];
+        await user.click(screen.getByRole("button", { name: `${first}の操作` }));
+        await user.click(screen.getByRole("menuitem", { name: "削除" }));
+        await screen.findByText(`${first}を削除しました`);
+
+        setMockOptions({ fail: true, slow: false });
+        await user.click(screen.getByRole("button", { name: "元に戻す" }));
+        expect(await screen.findByText(`${first}を元に戻せませんでした`)).toBeInTheDocument();
+        const retry = screen.getByRole("button", { name: "元に戻す" });
+        expect(retry).toHaveFocus();
+
+        setMockOptions({ fail: false, slow: false });
+        await user.click(retry);
+        expect(await screen.findByText(`${first}を元に戻しました`)).toBeInTheDocument();
+        expect(await screen.findByRole("link", { name: first })).toBeInTheDocument();
+    });
+
     it("一括で担当者を変更できる", async () => {
         const { user } = await renderList();
         const first = rowHeaders()[0];

@@ -20,12 +20,18 @@ export function useUndoableDelete() {
     const { run } = mutation;
 
     const undo = useCallback(
-        async (deleted: Application[], label: string) => {
+        async function undoDelete(deleted: Application[], label: string) {
             try {
                 await restoreApplications(deleted);
                 toast({ type: "success", title: `${label}を元に戻しました` });
             } catch {
-                toast({ type: "error", title: `${label}を元に戻せませんでした`, description: "時間をおいて、もう一度「元に戻す」を押してください。" });
+                // 押したトーストは閉じているので、やり直せるように「元に戻す」をもう一度置く（取り消す手段をなくさないため）
+                toast({
+                    type: "error",
+                    title: `${label}を元に戻せませんでした`,
+                    description: "時間をおいて、もう一度「元に戻す」を押してください。",
+                    action: { label: "元に戻す", focus: true, onClick: () => void undoDelete(deleted, label) },
+                });
             } finally {
                 invalidateApplications();
             }
