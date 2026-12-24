@@ -181,6 +181,39 @@ describe("ApplicationFormPage（新規）", () => {
         expect(screen.getByRole("heading", { level: 2, name: "申請内容の入力" })).toBeInTheDocument();
     });
 
+    it("確認の段階から戻って入力を変えたら、ブラウザーの「進む」で検証せずに確認へ進めない", async () => {
+        const { user, router } = renderApp("/applications/new");
+        await fillValidForm(user);
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        await act(() => router.navigate(-1));
+        await user.clear(screen.getByLabelText(/^件名/));
+        await act(() => router.navigate(1));
+        expect(screen.queryByRole("button", { name: "申請する" })).not.toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: "申請内容の入力" })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        expect(screen.getByText("＊件名を入力してください")).toBeInTheDocument();
+    });
+
+    it("入力を変えなければ、ブラウザーの「進む」で確認の段階に戻れる", async () => {
+        const { user, router } = renderApp("/applications/new");
+        await fillValidForm(user);
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        await act(() => router.navigate(-1));
+        await act(() => router.navigate(1));
+        expect(screen.getByRole("heading", { level: 2, name: "入力内容の確認" })).toBeInTheDocument();
+    });
+
+    it("確認の段階で再読み込みしたあとも、「修正する」を1回押せば入力の段階に戻る", async () => {
+        const { user, router } = renderApp("/applications/new?step=confirm");
+        await fillValidForm(user);
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        expect(screen.getByRole("heading", { level: 2, name: "入力内容の確認" })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "修正する" }));
+        expect(screen.getByRole("heading", { level: 2, name: "申請内容の入力" })).toBeInTheDocument();
+        expect(router.state.location.search).toBe("");
+        expect(screen.getByLabelText(/^件名/)).toHaveValue("商店街活性化事業補助金の申請");
+    });
+
     it("入力があるときのキャンセルは破棄の確認を挟む", async () => {
         const { user } = renderApp("/applications/new");
         await user.type(screen.getByLabelText(/^件名/), "公園使用許可申請");
