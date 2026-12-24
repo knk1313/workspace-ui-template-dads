@@ -154,6 +154,25 @@ describe("ApplicationFormPage（新規）", () => {
         expect(application.priority).toBe(true);
     });
 
+    it("担当者を選ばずに申請すると、詳細と一覧の担当者に「指定なし」と出る", async () => {
+        const { user, router, container } = renderApp("/applications/new");
+        await fillValidForm(user);
+        await user.click(screen.getByRole("button", { name: "確認へ進む" }));
+        await user.click(screen.getByRole("button", { name: "申請する" }));
+        await user.click(await screen.findByRole("link", { name: "この申請を開く" }));
+
+        const card = (await screen.findByRole("heading", { level: 2, name: "担当者" })).closest("section")!;
+        expect(within(card).getByText("指定なし")).toBeInTheDocument();
+        expect(within(card).queryByRole("img")).not.toBeInTheDocument();
+        expect(screen.getByText("担当者", { selector: "dt" }).nextElementSibling).toHaveTextContent("指定なし");
+        await expectNoA11yViolations(container);
+
+        const number = screen.getByText(/^受付番号R08-/).textContent!.replace("受付番号", "");
+        await act(() => router.navigate("/applications"));
+        const row = (await screen.findByRole("link", { name: number })).closest("tr")!;
+        expect(within(row).getByText("指定なし")).toBeInTheDocument();
+    });
+
     it("下書き保存でトーストを表示し、保存した直後に離れても破棄の確認を出さない", async () => {
         const { user } = renderApp("/applications/new");
         await user.type(screen.getByLabelText(/^件名/), "公園使用許可申請");

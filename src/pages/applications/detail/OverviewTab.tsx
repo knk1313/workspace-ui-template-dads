@@ -38,7 +38,7 @@ export function OverviewTab({ application: app, related, staff }: Props) {
                             { term: "申請者", description: app.applicant },
                             { term: "所属", description: app.organization },
                             { term: "申請額", description: amount ? <span className="nums">{amount}</span> : "なし（金額の申告がない手続き）" },
-                            { term: "担当者", description: app.assignee },
+                            { term: "担当者", description: app.assignee || "指定なし" },
                             { term: "申請日時", description: <time dateTime={app.submittedAt}>{formatDateTime(app.submittedAt)}</time> },
                             { term: "更新日時", description: <time dateTime={app.updatedAt}>{formatDateTime(app.updatedAt)}</time> },
                             { term: "メモ", description: app.memo ?? "なし" },
@@ -51,16 +51,20 @@ export function OverviewTab({ application: app, related, staff }: Props) {
                 <Card as="section" padding="sm">
                     <CardHeader title="担当者" as="h2" />
                     <CardBody>
-                        <div className="flex items-center gap-4">
-                            <Avatar name={staff.name} size="lg" />
-                            <div className="flex min-w-0 flex-col">
-                                <p className="m-0 font-bold text-text-strong">{staff.name}</p>
-                                <p className="m-0 text-text-muted">
-                                    {staff.department}
-                                    {staff.extension && `（${staff.extension}）`}
-                                </p>
+                        {app.assignee ? (
+                            <div className="flex items-center gap-4">
+                                <Avatar name={staff.name} size="lg" />
+                                <div className="flex min-w-0 flex-col">
+                                    <p className="m-0 font-bold text-text-strong">{staff.name}</p>
+                                    <p className="m-0 text-text-muted">
+                                        {staff.department}
+                                        {staff.extension && `（${staff.extension}）`}
+                                    </p>
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <p className="m-0 text-text-muted">指定なし</p>
+                        )}
                     </CardBody>
                 </Card>
 
