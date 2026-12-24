@@ -121,5 +121,9 @@ describe("isValidEmail / isValidPhone", () => {
         expect(isValidPhone("090-1234-5678")).toBe(true);
         expect(isValidPhone("0312345678")).toBe(true);
         expect(isValidPhone("03-1234")).toBe(false);
+        // 日本語入力のまま打ったときの、全角ハイフン（Windows）、マイナス記号（macOS）、長音記号
+        expect(isValidPhone("０３－１２３４－５６７８")).toBe(true);
+        expect(isValidPhone("０３\u2212１２３４\u2212５６７８")).toBe(true);
+        expect(isValidPhone("０３ー１２３４ー５６７８")).toBe(true);
     });
 });

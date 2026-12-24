@@ -39,6 +39,9 @@ describe("DatePicker", () => {
         expect(normalizeDateText("2026年4月1日")).toBe("2026-04-01");
         expect(normalizeDateText("20260401")).toBe("2026-04-01");
         expect(normalizeDateText("abc")).toBeUndefined();
+        // 日本語入力のまま打ったときの、マイナス記号（macOS）と長音記号
+        expect(normalizeDateText("２０２６\u2212４\u2212１")).toBe("2026-04-01");
+        expect(normalizeDateText("２０２６ー４ー１")).toBe("2026-04-01");
     });
 
     it("テキスト入力でき、blurで正規化してonChangeを呼ぶ", async () => {

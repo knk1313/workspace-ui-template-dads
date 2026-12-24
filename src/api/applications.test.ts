@@ -42,9 +42,20 @@ describe("listApplications", () => {
     it("キーワードは全角でも、受付番号・件名・申請者に部分一致する", async () => {
         const { items } = await listApplications({ page: 1, pageSize: 1 });
         const target = items[0];
-        const fullWidth = target.number.replace(/[0-9A-Z-]/g, (c) => (c === "-" ? "－" : String.fromCharCode(c.charCodeAt(0) + 0xfee0)));
-        const found = await listApplications({ q: fullWidth, page: 1, pageSize: 20 });
-        expect(found.items.map((a) => a.id)).toEqual([target.id]);
+        // ハイフンは、日本語入力の環境によって全角ハイフン（Windows）、マイナス記号（macOS）、長音記号になる
+        for (const hyphen of ["－", "\u2212", "ー"]) {
+            const fullWidth = target.number.replace(/[0-9A-Z-]/g, (c) => (c === "-" ? hyphen : String.fromCharCode(c.charCodeAt(0) + 0xfee0)));
+            const found = await listApplications({ q: fullWidth, page: 1, pageSize: 20 });
+            expect(found.items.map((a) => a.id)).toEqual([target.id]);
+        }
+    });
+
+    it("長音記号を含む語でも検索できる", async () => {
+        const { items } = await listApplications({ page: 1, pageSize: 1000 });
+        const expected = items.filter((a) => a.title.includes("エネルギー")).map((a) => a.id);
+        expect(expected.length).toBeGreaterThan(0);
+        const found = await listApplications({ q: "エネルギー", page: 1, pageSize: 1000 });
+        expect(found.items.map((a) => a.id)).toEqual(expected);
     });
 });
 
