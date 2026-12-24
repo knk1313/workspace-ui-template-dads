@@ -26,6 +26,7 @@ export function renderApp(path: string, { loggedIn = true }: { loggedIn?: boolea
 /** renderApp のあと、画面の読み込み（「読み込んでいます」「読み込み中」の表示）が終わるまで待つ。 */
 export async function renderLoaded(path: string) {
     const result = renderApp(path);
-    await waitFor(() => expect(screen.queryAllByText(/^(.+を)?読み込んでいます$|^読み込み中$/)).toHaveLength(0));
+    // ダッシュボードは、開いたときにグラフのライブラリーを読み込む。CPU が混んでいると既定の 1 秒では終わらないため、長めに待つ
+    await waitFor(() => expect(screen.queryAllByText(/^(.+を)?読み込んでいます$|^読み込み中$/)).toHaveLength(0), { timeout: 4000 });
     return result;
 }
