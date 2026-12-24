@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Search, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { isImeKeyEvent } from "@/lib/ime";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { hasOpenModal, useModalBehavior } from "./useModalBehavior";
@@ -106,7 +107,7 @@ export function CommandPalette({ open, onClose, items, label = "ページやコ�
     }
 
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-        if (filtered.length === 0) return;
+        if (filtered.length === 0 || isImeKeyEvent(e.nativeEvent)) return;
         const last = filtered.length - 1;
         const index = Math.min(activeIndex, last);
         switch (e.key) {

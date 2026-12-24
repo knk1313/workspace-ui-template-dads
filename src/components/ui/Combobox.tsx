@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { isImeKeyEvent } from "@/lib/ime";
 import { useFormField, type FieldSize } from "./FormField";
 import { Icon } from "./Icon";
 import { CONTROL_HEIGHT, INPUT_CLASS } from "./Input";
@@ -131,6 +132,7 @@ export function Combobox({
     });
 
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+        if (isImeKeyEvent(e.nativeEvent)) return;
         switch (e.key) {
             case "ArrowDown":
                 e.preventDefault();

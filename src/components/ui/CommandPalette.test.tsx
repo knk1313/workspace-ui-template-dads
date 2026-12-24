@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FileText, Settings } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
@@ -78,6 +78,21 @@ describe("CommandPalette", () => {
         await user.keyboard("{Enter}");
         expect(onSelect).toHaveBeenCalledWith("new");
         expect(onClose).toHaveBeenCalled();
+    });
+
+    it("日本語入力の変換を確定するEnterでは実行せず、変換をやめるEscでは閉じない", async () => {
+        const user = userEvent.setup();
+        const onSelect = vi.fn();
+        const onClose = vi.fn();
+        render(<CommandPalette open onClose={onClose} items={makeItems(onSelect)} />);
+        const input = screen.getByRole("combobox");
+        await user.type(input, "申請");
+        fireEvent.keyDown(input, { key: "Enter", isComposing: true, keyCode: 229 });
+        fireEvent.keyDown(input, { key: "Escape", isComposing: true, keyCode: 229 });
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        await user.keyboard("{Enter}");
+        expect(onSelect).toHaveBeenCalledWith("new");
     });
 
     it("クリックで実行できる", async () => {
