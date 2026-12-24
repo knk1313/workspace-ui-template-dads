@@ -10,6 +10,8 @@ import { useToast } from "@/components/ui/Toast";
 export type UndoableDeleteOptions = {
     /** 削除を送る前に呼ぶ（一覧から行を消す楽観的な更新など）。 */
     beforeDelete?: () => void;
+    /** 削除できなかったときに、読み込み直す前に呼ぶ（楽観的な更新を取り消すなど）。 */
+    onError?: () => void;
     /** 削除できたあとに呼ぶ（詳細画面から一覧へ移るなど）。 */
     afterDelete?: () => void;
 };
@@ -38,7 +40,7 @@ export function useUndoableDelete() {
      * 削除できたら true を返す。
      */
     const remove = useCallback(
-        async (ids: string[], label: string, { beforeDelete, afterDelete }: UndoableDeleteOptions = {}) => {
+        async (ids: string[], label: string, { beforeDelete, onError, afterDelete }: UndoableDeleteOptions = {}) => {
             beforeDelete?.();
             try {
                 const deleted = await run(ids);
@@ -47,6 +49,7 @@ export function useUndoableDelete() {
                 toast({ type: "success", title: `${label}を削除しました`, action: { label: "元に戻す", focus: true, onClick: () => void undo(deleted, label) } });
                 return true;
             } catch {
+                onError?.();
                 toast({ type: "error", title: `${label}を削除できませんでした`, description: "時間をおいて、もう一度削除してください。" });
                 return false;
             } finally {

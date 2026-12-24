@@ -45,7 +45,10 @@ export default function ApplicationListPage() {
     // ページ送りの総数だけは前の結果を使い、ページ送りの部品が消えて画面が跳ねないようにする。
     const [lastPage, setLastPage] = useState<ApplicationListPage | undefined>(list.data);
     if (list.data && list.data !== lastPage) setLastPage(list.data);
-    const page = list.data;
+    // 1 ページ分をまとめて削除すると、読み込み直すまで「行はないが、総数は残っている」状態になる。
+    // 「まだ申請がありません」と誤解されないよう、次の行が届くまでは読み込み中として扱う。
+    const awaitingRows = !!list.data && list.data.items.length === 0 && list.data.total > 0;
+    const page = awaitingRows ? undefined : list.data;
     const rows = page?.items ?? [];
     const total = (list.data ?? lastPage)?.total ?? 0;
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -57,10 +60,10 @@ export default function ApplicationListPage() {
     const filtered = hasFilters(query);
 
     // 削除などで今のページに行がなくなったら（最後のページの最後の行を消したときなど）、最後のページへ移る
-    const lastPageNumber = page ? Math.max(1, Math.ceil(page.total / PAGE_SIZE)) : 1;
+    const lastPageNumber = Math.max(1, Math.ceil(total / PAGE_SIZE));
     useEffect(() => {
-        if (page && page.items.length === 0 && query.page > lastPageNumber) setPage(lastPageNumber);
-    }, [page, query.page, lastPageNumber, setPage]);
+        if (list.data?.items.length === 0 && query.page > lastPageNumber) setPage(lastPageNumber);
+    }, [list.data, query.page, lastPageNumber, setPage]);
 
     // 詳細画面のパンくず「申請一覧」から、この絞り込み状態に戻れるよう検索条件を渡す
     const detailState = useMemo(() => ({ listSearch: search ? `?${search}` : "" }), [search]);
@@ -80,8 +83,18 @@ export default function ApplicationListPage() {
     /** 削除する。label は「R08-001060」か「3件の申請」（トーストの「〜を削除しました」に使う）。 */
     function deleteApplications(targetIds: string[], label: string) {
         const ids = new Set(targetIds);
+        const removed = rows.map((row, index) => ({ row, index })).filter(({ row }) => ids.has(row.id));
         return remove(targetIds, label, {
-            // 通信の結果を待たずに一覧から消し（楽観的な更新）、失敗したら読み込み直して元に戻す
+            // 失敗したら、消した行を元の位置に戻す（読み込み直しも失敗すると、消えていない申請が消えたまま見えるため）
+            onError: () => {
+                setQueryData(listQuery, (prev = { items: [], total: 0 }) => {
+                    const items = [...prev.items];
+                    const missing = removed.filter(({ row }) => !items.some((a) => a.id === row.id));
+                    for (const { row, index } of missing) items.splice(index, 0, row);
+                    return { items, total: prev.total + missing.length };
+                });
+            },
+            // 通信の結果を待たずに一覧から消す（楽観的な更新）
             beforeDelete: () => {
                 setQueryData(listQuery, (prev = { items: [], total: 0 }) => ({
                     items: prev.items.filter((a) => !ids.has(a.id)),

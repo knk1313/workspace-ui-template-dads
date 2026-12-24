@@ -197,6 +197,39 @@ describe("ApplicationListPage", () => {
         expect(rowHeaders()).not.toContain(first);
     });
 
+    it("1ページ分を削除して次の行が届くまでの間、「まだ申請がありません」を出さない", async () => {
+        const { user } = await renderList();
+        const seen: string[] = [];
+        const observer = new MutationObserver(() => {
+            if (screen.queryByRole("heading", { name: "最初の申請を登録" })) seen.push("空の表示");
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        await user.click(screen.getByRole("checkbox", { name: "すべての行を選択" }));
+        await user.click(within(screen.getByRole("region", { name: "選択中の項目の操作" })).getByRole("button", { name: "削除" }));
+        await screen.findByText("20件の申請を削除しました");
+        await waitForLoaded();
+        observer.disconnect();
+        expect(seen).toEqual([]);
+        expect(bodyRowCount()).toBe(20);
+    });
+
+    it("削除にも、そのあとの読み込み直しにも失敗したら、消した行を元の位置に戻す", async () => {
+        const { user } = await renderList();
+        const before = rowHeaders();
+        await user.click(screen.getByRole("checkbox", { name: "すべての行を選択" }));
+        setMockOptions({ fail: true, slow: false });
+        await user.click(within(screen.getByRole("region", { name: "選択中の項目の操作" })).getByRole("button", { name: "削除" }));
+        expect(await screen.findByText("20件の申請を削除できませんでした")).toBeInTheDocument();
+        expect(await screen.findByText(/前に読み込んだ内容を表示しています/)).toBeInTheDocument();
+        expect(rowHeaders()).toEqual(before);
+        expect(screen.getByText(`全${APPLICATIONS.length}件中1〜20件`)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: `${before[3]}の操作` }));
+        await user.click(screen.getByRole("menuitem", { name: "削除" }));
+        expect(await screen.findByText(`${before[3]}を削除できませんでした`)).toBeInTheDocument();
+        expect(rowHeaders()).toEqual(before);
+    });
+
     it("条件を変えたあとの読み込みに失敗したら、前の内容を表示しているとは言わず、表を出さない", async () => {
         const { user } = await renderList();
         setMockOptions({ fail: true, slow: false });
