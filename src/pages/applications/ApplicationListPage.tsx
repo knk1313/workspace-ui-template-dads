@@ -150,7 +150,14 @@ export default function ApplicationListPage() {
                 align: "right",
                 width: "w-32 whitespace-nowrap",
             },
-            { key: "assignee", header: "担当者", accessor: (row) => row.assignee, sortable: true, width: "w-26 whitespace-nowrap" },
+            {
+                key: "assignee",
+                header: "担当者",
+                accessor: (row) => row.assignee,
+                render: (row) => row.assignee || <span className="text-text-muted">指定なし</span>,
+                sortable: true,
+                width: "w-26 whitespace-nowrap",
+            },
             {
                 key: "updatedAt",
                 header: "更新日時",
