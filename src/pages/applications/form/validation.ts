@@ -1,5 +1,6 @@
 import type { ApplicationCategory } from "@/api/applicationTypes";
 import { parseIso } from "@/components/ui/DatePicker";
+import { normalizeHyphens } from "@/lib/hyphen";
 
 // 申請フォームの入力値と検証（純粋関数）。画面から切り離して単体テストできるようにする。
 // DADS のバリデーション方針: 送信時にまとめて検証し、入力中やフォーカスアウトではエラーを出さない。
@@ -109,7 +110,7 @@ export function isValidEmail(text: string): boolean {
 
 /** 電話番号は数字とハイフン（全角も可）で、数字が 10〜11 桁。 */
 export function isValidPhone(text: string): boolean {
-    const half = toHalfWidthDigits(text).replace(/[－ー‐]/g, "-").trim();
+    const half = normalizeHyphens(toHalfWidthDigits(text)).trim();
     if (!/^[\d-]+$/.test(half)) return false;
     const digits = half.replace(/-/g, "");
     return digits.length >= 10 && digits.length <= 11;

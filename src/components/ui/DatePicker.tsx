@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { normalizeHyphens } from "@/lib/hyphen";
 import { Button } from "./Button";
 import { useFormField, type FieldSize } from "./FormField";
 import { Icon } from "./Icon";
@@ -68,8 +69,8 @@ export function parseIso(text: string): Ymd | undefined {
 /** 利用者の入力をゆるく解釈して ISO 形式に正規化する。解釈できなければ undefined。 */
 export function normalizeDateText(text: string): string | undefined {
     // 全角の数字と区切り（／ － ．）を半角に寄せてから解釈する
-    const half = text
-        .replace(/[０-９／－．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    const half = normalizeHyphens(text)
+        .replace(/[０-９／．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
         .trim();
     const m = /^(\d{4})[-/.年]\s*(\d{1,2})[-/.月]\s*(\d{1,2})日?$/.exec(half) ?? /^(\d{4})(\d{2})(\d{2})$/.exec(half);
     if (!m) return undefined;

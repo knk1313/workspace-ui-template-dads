@@ -4,6 +4,7 @@
 import { RECENT_ACTIVITY, historyFor } from "@/mocks/activity";
 import { STAFF_PROFILES, findStaff } from "@/mocks/staff";
 import { generateApplications } from "@/mocks/applications";
+import { normalizeHyphens } from "@/lib/hyphen";
 import { defineStore } from "./db";
 import { ApiError } from "./errors";
 import { mockRequest } from "./mock";
@@ -68,8 +69,8 @@ function find(id: string): Application {
 
 function normalize(text: string): string {
     // 全角英数字を半角に寄せ、大文字小文字を区別せずに部分一致させる（受付番号を全角で入力しても見つかるように）
-    return text
-        .replace(/[Ａ-Ｚａ-ｚ０-９－]/g, (c) => (c === "－" ? "-" : String.fromCharCode(c.charCodeAt(0) - 0xfee0)))
+    return normalizeHyphens(text)
+        .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
         .toLocaleLowerCase()
         .trim();
 }
