@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -51,6 +51,16 @@ async function openDialog(props: HarnessProps = {}) {
 }
 
 describe("ModalDialog", () => {
+    it("日本語入力の変換をやめるEscでは閉じず、入力した文字を失わない", async () => {
+        const { user } = await openDialog();
+        const input = screen.getByRole("textbox", { name: "名前" });
+        await user.type(input, "変換中");
+        fireEvent.keyDown(input, { key: "Escape", isComposing: true, keyCode: 229 });
+        expect(screen.getByRole("textbox", { name: "名前" })).toHaveValue("変換中");
+        await user.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
     it("開くとrole=dialog（aria-modal）で見出しに関連付き、見出しにフォーカスする", async () => {
         await openDialog();
         const dialog = screen.getByRole("dialog", { name: "確認" });

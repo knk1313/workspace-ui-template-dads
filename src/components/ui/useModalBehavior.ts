@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { isImeKeyEvent } from "@/lib/ime";
 
 // Tab で移動できる要素。無効化されたものと tabindex="-1" は除く。
 const FOCUSABLE = [
@@ -73,7 +74,7 @@ export function useModalBehavior({ open = true, onClose, containerRef, initialFo
         (initialFocusRef?.current ?? container?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
 
         function onKey(e: KeyboardEvent) {
-            if (stack[stack.length - 1] !== token) return;
+            if (stack[stack.length - 1] !== token || isImeKeyEvent(e)) return;
             if (e.key === "Escape") {
                 e.preventDefault();
                 onCloseRef.current();

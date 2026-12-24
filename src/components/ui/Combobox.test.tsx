@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "@/test/axe";
@@ -102,6 +102,23 @@ describe("Combobox", () => {
         await user.keyboard("{Escape}");
         expect(input).toHaveAttribute("aria-expanded", "false");
         expect(input).toHaveValue("中央区");
+    });
+
+    it("日本語入力の変換を確定するEnterでは候補を決めず、入力した文字を残す", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        const input = screen.getByRole("combobox");
+        await user.type(input, "区");
+        fireEvent.keyDown(input, { key: "Enter", isComposing: true, keyCode: 229 });
+        // Safari は、変換を確定する Enter を isComposing が false で送る（keyCode は 229）
+        fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 229 });
+        expect(input).toHaveValue("区");
+        expect(input).toHaveAttribute("aria-expanded", "true");
+        expect(onChange).not.toHaveBeenCalled();
+        // 変換が終わったあとの Enter は、これまでどおり候補を決める
+        await user.keyboard("{ArrowDown}{Enter}");
+        expect(onChange).toHaveBeenLastCalledWith("chiyoda");
     });
 
     it("入力を空にして離れると未選択になり、一致しない文字列は捨てる", async () => {
