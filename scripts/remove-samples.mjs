@@ -120,6 +120,12 @@ replaceIn("src/routes.tsx", /^\/\/ +（見本） .*\n/m, "//   /            ホ�
 console.log("書き換えた: src/routes.tsx（見本のルート → ホーム）");
 replaceIn("src/layouts/headerContent.ts", /from "@\/pages\/applications\/headerContent";/, `from "./headerContentEmpty";`);
 console.log("書き換えた: src/layouts/headerContent.ts（何も出さない版に切り替え）");
+// 404 の画面の「申請一覧へ」は、消した画面へのリンクなので外す
+replaceIn("src/pages/errors/NotFoundPage.tsx", /^( *)<>\n *(<ButtonLink to="\/">ホームへ戻る<\/ButtonLink>\n) *<ButtonLink to="\/applications"[\s\S]*?<\/ButtonLink>\n *<\/>\n/m, "$1$2");
+replaceIn("src/pages/errors/NotFoundPage.tsx", /「ホームへ戻る」か「申請一覧へ」から/, "「ホームへ戻る」から");
+replaceIn("src/pages/errors/NotFoundPage.tsx", /（ホーム \/ 申請一覧）/, "（ホームへ戻る）");
+replaceIn("src/pages/errors/NotFoundPage.test.tsx", /expect\(screen\.getByRole\("link", \{ name: "申請一覧へ" \}\)\)\.toHaveAttribute\("href", "\/applications"\);/, `expect(screen.queryByRole("link", { name: "申請一覧へ" })).not.toBeInTheDocument();`);
+console.log("書き換えた: src/pages/errors/NotFoundPage.tsx（申請一覧へのリンクを外す）");
 replaceIn("e2e/routes.ts", /^\/\/ 見本の申請管理の画面は.*\n/m, "");
 replaceIn("e2e/routes.ts", /import \{ SAMPLE_PAGES \} from "\.\/samples\/routes";\n\n/, "");
 replaceIn("e2e/routes.ts", /^( *)\.\.\.SAMPLE_PAGES,$/m, `$1{ name: "home", path: "/", h1: "ホーム" },`);
