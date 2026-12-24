@@ -185,7 +185,8 @@ function ApplicationForm({ mode, application }: { mode: "create" | "edit"; appli
     const [kept] = useState(() => (application ? keptAttachments(application.attachments) : []));
     const [values, setValues] = useState(initial);
     const [errors, setErrors] = useState<FieldError[]>([]);
-    // 確認の段階は URL で持つ。ただし、入力を検証して進んだときだけ確認を出す（?step=confirm を直接開いたときは入力から）
+    // 確認の段階は URL で持つ。ただし、入力を検証して進んだときだけ確認を出す（?step=confirm を直接開いたときは入力から）。
+    // 進んだあとで入力を変えたら false に戻す（ブラウザーの「進む」で、検証していない内容の確認へ入らないように）
     const [reachedConfirm, setReachedConfirm] = useState(false);
     const [created, setCreated] = useState<Application>();
     // 更新したあとの移動先。確認の段階を履歴から外してから（一つ戻ってから）、置き換えで移る
@@ -212,6 +213,7 @@ function ApplicationForm({ mode, application }: { mode: "create" | "edit"; appli
 
     const onChange = <K extends FieldName>(field: K, value: ApplicationFormValues[K]) => {
         setValues((prev) => ({ ...prev, [field]: value }));
+        setReachedConfirm(false);
     };
 
     const goToConfirm = () => {
@@ -224,6 +226,13 @@ function ApplicationForm({ mode, application }: { mode: "create" | "edit"; appli
             setSearchParams({ step: "confirm" }, { state: listState });
         }
     };
+
+    // 入力の段階を出しているのに URL が確認の段階のままなら（直接開いた、再読み込みした、入力を変えてから「進む」を押した）、URL を入力の段階に直す。
+    // 直さないと、このあと確認へ進んだときに同じ URL が履歴に 2 つ並び、「修正する」で一つ戻っても確認の画面のままになる。
+    const staleConfirmUrl = step === "input" && searchParams.get("step") === "confirm";
+    useEffect(() => {
+        if (staleConfirmUrl) setSearchParams({}, { replace: true, state: listState });
+    }, [staleConfirmUrl, setSearchParams, listState]);
 
     useEffect(() => {
         if (leaveTo && !searchParams.get("step")) navigate(leaveTo, { replace: true, state: listState });
