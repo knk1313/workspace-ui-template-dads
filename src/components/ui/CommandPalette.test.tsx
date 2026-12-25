@@ -63,6 +63,22 @@ describe("CommandPalette", () => {
         expect(document.getElementById(input.getAttribute("aria-controls")!)).toHaveAttribute("role", "listbox");
     });
 
+    it("全角の英数字と、日本語入力のまま打ったハイフンでも、申請一覧の検索と同じように見つかる", async () => {
+        const user = userEvent.setup();
+        const items = [...makeItems(), { id: "app", label: "R08-001060「公園の使用許可」", group: "申請", onSelect: () => {} }];
+        render(<CommandPalette open onClose={() => {}} items={items} />);
+        const input = screen.getByRole("combobox");
+        for (const query of ["Ｒ０８－００１０６０", "Ｒ０８\u2212００１０６０", "ｒ０８ー００１０６０"]) {
+            await user.clear(input);
+            await user.type(input, query);
+            expect(screen.getByRole("option")).toHaveTextContent("R08-001060");
+        }
+        // 長音記号を含む言葉も、これまでどおり見つかる
+        await user.clear(input);
+        await user.type(input, "ドキュメント");
+        expect(screen.getByRole("option")).toHaveTextContent("ドキュメント");
+    });
+
     it("↓ ↑ で候補を移動し、Enterで実行して閉じる", async () => {
         const user = userEvent.setup();
         const onSelect = vi.fn();
