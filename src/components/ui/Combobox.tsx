@@ -12,7 +12,7 @@ import { CONTROL_HEIGHT, INPUT_CLASS } from "./Input";
 //   input[role=combobox][aria-expanded][aria-controls][aria-autocomplete=list][aria-activedescendant]
 //   + ul[role=listbox] > li[role=option][aria-selected]
 // 入力で絞り込み、↓↑ で候補を移動（フォーカスは input に留め aria-activedescendant で示す）、Enter で確定、
-// Esc で閉じる（入力内容は選択中の値に戻す）、外側クリック / Tab で閉じる。
+// Esc で閉じる（入力内容は選択中の値に戻す）、外側クリック / Tab / 開閉のボタンで閉じる。
 // 候補の見た目はメニューリストボックスと同じ（枠 gray-420、角丸 8px、elevation-1、行の高さ 44px 以上）。
 
 export type ComboboxOption = {
@@ -154,6 +154,8 @@ export function Combobox({
             case "Escape":
                 if (open) {
                     e.preventDefault();
+                    // ドロワーやダイアログの中では、候補だけを閉じる（親まで閉じると、入力した内容が消えるため）
+                    e.stopPropagation();
                     setQuery(null);
                     close();
                 }
@@ -206,7 +208,8 @@ export function Combobox({
                 aria-controls={listId}
                 onClick={() => {
                     inputRef.current?.focus();
-                    if (open) close();
+                    // 外側クリックや Tab と同じく、入力途中の文字は選択中の値に戻す（残すと、表示と送る値が食い違うため）
+                    if (open) settle();
                     else openList();
                 }}
                 className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-input text-text"

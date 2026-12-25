@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "@/test/axe";
 import { Combobox } from "./Combobox";
+import { Drawer } from "./Drawer";
 import { FormField } from "./FormField";
 
 const OPTIONS = [
@@ -140,6 +141,36 @@ describe("Combobox", () => {
         await user.type(input, "存在しない");
         await user.tab();
         expect(input).toHaveValue("");
+    });
+
+    it("候補を開閉するボタンで閉じたときも、入力途中の文字を残さず選択中の値に戻す", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} initial="minato" />);
+        const input = screen.getByRole("combobox");
+        await user.clear(input);
+        await user.type(input, "新");
+        await user.click(screen.getByRole("button", { name: "候補を開く" }));
+        expect(input).toHaveAttribute("aria-expanded", "false");
+        expect(input).toHaveValue("港区");
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("ドロワーの中では、Escは候補だけを閉じ、もう一度押すとドロワーを閉じる", async () => {
+        const user = userEvent.setup();
+        const onClose = vi.fn();
+        render(
+            <Drawer open onClose={onClose} title="絞り込み">
+                <Controlled />
+            </Drawer>,
+        );
+        const input = screen.getByRole("combobox");
+        await user.click(input);
+        await user.keyboard("{Escape}");
+        expect(input).toHaveAttribute("aria-expanded", "false");
+        expect(onClose).not.toHaveBeenCalled();
+        await user.keyboard("{Escape}");
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it("外側クリックで閉じる", async () => {
