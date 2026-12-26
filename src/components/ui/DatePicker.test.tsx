@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "@/test/axe";
@@ -58,6 +58,22 @@ describe("DatePicker", () => {
         await user.clear(input);
         await user.tab();
         expect(onChange).toHaveBeenLastCalledWith("");
+    });
+
+    it("日本語入力の変換を確定するEnterでは書き換えず、そのあとのEnterで正規化する", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        const input = screen.getByRole("textbox", { name: "開催日" });
+        await user.type(input, "２０２６ー４ー１");
+        fireEvent.keyDown(input, { key: "Enter", isComposing: true, keyCode: 229 });
+        // Safari は、変換を確定する Enter を isComposing が false で送る（keyCode は 229）
+        fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 229 });
+        expect(input).toHaveValue("２０２６ー４ー１");
+        expect(onChange).not.toHaveBeenCalled();
+        await user.keyboard("{Enter}");
+        expect(input).toHaveValue("2026-04-01");
+        expect(onChange).toHaveBeenLastCalledWith("2026-04-01");
     });
 
     it("解釈できない文字に書き換えると、前の日付を残さずにその文字列を渡す", async () => {

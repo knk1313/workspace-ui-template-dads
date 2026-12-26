@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { normalizeHyphens } from "@/lib/hyphen";
+import { isImeKeyEvent } from "@/lib/ime";
 import { Button } from "./Button";
 import { useFormField, type FieldSize } from "./FormField";
 import { Icon } from "./Icon";
@@ -288,7 +289,8 @@ export function DatePicker({
                 onChange={(e) => setText(e.target.value)}
                 onBlur={commitText}
                 onKeyDown={(e) => {
-                    if (e.key === "Enter") commitText();
+                    // 変換を確定する Enter では書き換えない（変換の途中で欄の文字を変えると、IME の確定と重なるため）
+                    if (e.key === "Enter" && !isImeKeyEvent(e.nativeEvent)) commitText();
                 }}
                 className="w-44 nums"
             />
