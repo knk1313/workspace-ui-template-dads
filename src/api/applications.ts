@@ -4,7 +4,7 @@
 import { RECENT_ACTIVITY, historyFor } from "@/mocks/activity";
 import { STAFF_PROFILES, findStaff } from "@/mocks/staff";
 import { generateApplications } from "@/mocks/applications";
-import { normalizeHyphens } from "@/lib/hyphen";
+import { normalizeSearchText } from "@/lib/searchText";
 import { defineStore } from "./db";
 import { ApiError } from "./errors";
 import { mockRequest } from "./mock";
@@ -67,14 +67,6 @@ function find(id: string): Application {
     return application;
 }
 
-function normalize(text: string): string {
-    // 全角英数字を半角に寄せ、大文字小文字を区別せずに部分一致させる（受付番号を全角で入力しても見つかるように）
-    return normalizeHyphens(text)
-        .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
-        .toLocaleLowerCase()
-        .trim();
-}
-
 const collator = new Intl.Collator("ja", { numeric: true });
 const STATUS_ORDER = Object.keys(STATUS_LABELS);
 
@@ -100,10 +92,10 @@ function compare(a: string | number, b: string | number): number {
  */
 export function listApplications(params: ApplicationListParams): Promise<ApplicationListPage> {
     return mockRequest(() => {
-        const keyword = normalize(params.q ?? "");
+        const keyword = normalizeSearchText(params.q ?? "");
         const matched = db.applications.filter(
             (row) =>
-                (!keyword || [row.number, row.title, row.applicant].some((v) => normalize(v).includes(keyword))) &&
+                (!keyword || [row.number, row.title, row.applicant].some((v) => normalizeSearchText(v).includes(keyword))) &&
                 (!params.category || row.category === params.category) &&
                 (!params.status || row.status === params.status) &&
                 (!params.assignee || row.assignee === params.assignee),

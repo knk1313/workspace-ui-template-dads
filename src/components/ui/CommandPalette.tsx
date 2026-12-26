@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEve
 import { Search, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { isImeKeyEvent } from "@/lib/ime";
+import { normalizeSearchText } from "@/lib/searchText";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { hasOpenModal, useModalBehavior } from "./useModalBehavior";
@@ -38,9 +39,9 @@ export type CommandPaletteProps = {
 };
 
 function matches(item: CommandItem, query: string): boolean {
-    const q = query.trim().toLowerCase();
+    const q = normalizeSearchText(query);
     if (!q) return true;
-    return [item.label, ...(item.keywords ?? [])].some((text) => text.toLowerCase().includes(q));
+    return [item.label, ...(item.keywords ?? [])].some((text) => normalizeSearchText(text).includes(q));
 }
 
 /** Ctrl+K（Windows）/ Cmd+K（Mac）でパレットを開く。 */
