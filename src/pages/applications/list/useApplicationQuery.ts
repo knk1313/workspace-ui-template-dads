@@ -99,7 +99,7 @@ export function useApplicationQuery() {
                 else next.delete(key);
             }
             pending.current = next;
-            setSearchParams(next, { replace: true });
+            setSearchParams(next, { replace: true, preventScrollReset: true });
         },
         [searchParams, setSearchParams],
     );

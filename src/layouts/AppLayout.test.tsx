@@ -1,10 +1,14 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "@/App";
 import { SESSION_STORAGE_KEY, login } from "@/api/auth";
 import { setMockOptions } from "@/api/mock";
 import { getQueryData } from "@/api/query";
+import { appConfig } from "@/app.config";
 import { expectNoA11yViolations } from "@/test/axe";
-import { renderApp } from "@/test/renderApp";
+import { renderApp, signIn } from "@/test/renderApp";
+import { mockViewport } from "./testUtils";
 
 type App = ReturnType<typeof renderApp>;
 
@@ -91,6 +95,88 @@ describe("画面を移ったときのフォーカスと読み上げ", () => {
         await clickLogout(user);
         await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
         await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "ログイン" })).toHaveFocus());
+    });
+});
+
+describe("画面を移ったときのスクロールの位置", () => {
+    let y = 0;
+
+    beforeEach(() => {
+        y = 0;
+        // ブラウザーと同じように、scrollTo で scrollY が変わるようにする
+        vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
+        vi.spyOn(window, "scrollTo").mockImplementation(((_x: number, top: number) => {
+            y = top;
+        }) as typeof window.scrollTo);
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("移った画面は先頭から出し、「戻る」で戻った画面は、離れたときの位置から出す", async () => {
+        const { router } = renderApp("/settings");
+        await screen.findByRole("heading", { level: 1, name: "設定" });
+        y = 900;
+        await act(() => router.navigate("/no-such-page"));
+        expect(y).toBe(0);
+        y = 300;
+        await act(() => router.navigate(-1));
+        expect(router.state.location.pathname).toBe("/settings");
+        expect(y).toBe(900);
+    });
+
+    it("同じ画面の中の移動（タブ）では、位置を動かさない", async () => {
+        const { user, router } = renderApp("/settings");
+        y = 200;
+        await user.click(await screen.findByRole("tab", { name: "通知" }));
+        expect(router.state.location.search).toBe("?tab=notifications");
+        expect(y).toBe(200);
+    });
+
+    it("設定で画面レイアウトを変えても、位置を動かさない", async () => {
+        const restoreViewport = mockViewport(1280);
+        const { user } = renderApp("/settings?tab=display");
+        const option = await screen.findByRole("radio", { name: /上部ナビゲーション型/ });
+        y = 400;
+        await user.click(option);
+        await user.click(screen.getByRole("button", { name: "保存する" }));
+        await screen.findByText("表示の設定を保存しました");
+        expect(within(screen.getByRole("banner")).getByRole("navigation", { name: "メインナビゲーション" })).toBeInTheDocument();
+        expect(y).toBe(400);
+        restoreViewport();
+    });
+
+    it("前に別の画面で覚えた位置が残っていても、直接開いた画面は先頭から出す", async () => {
+        const first = renderApp("/settings");
+        await screen.findByRole("heading", { level: 1, name: "設定" });
+        y = 900;
+        window.dispatchEvent(new Event("pagehide"));
+        first.unmount();
+        y = 0;
+        renderApp("/no-such-page");
+        await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
+        expect(y).toBe(0);
+    });
+
+    it("「本文へスキップ」は、最初に開いた画面で覚えた位置へ動かさない", async () => {
+        // URL の # だけの移動は history の state を持たず、最初に開いた画面と区別が付かなくなるので、本物のルーターで確かめる
+        window.history.replaceState(null, "", "/settings");
+        signIn();
+        const user = userEvent.setup();
+        render(<App />);
+        try {
+            await screen.findByRole("heading", { level: 1, name: "設定" });
+            y = 900;
+            await user.click(within(screen.getByRole("banner")).getByRole("link", { name: appConfig.name }));
+            await waitFor(() => expect(window.location.pathname).toBe("/"));
+            await waitFor(() => expect(y).toBe(0));
+            const intoView = vi.spyOn(screen.getByRole("main"), "scrollIntoView");
+            await user.click(screen.getByRole("link", { name: "本文へスキップ" }));
+            await waitFor(() => expect(intoView).toHaveBeenCalled());
+            expect(y).toBe(0);
+        } finally {
+            window.history.replaceState(null, "", "/");
+        }
     });
 });
 

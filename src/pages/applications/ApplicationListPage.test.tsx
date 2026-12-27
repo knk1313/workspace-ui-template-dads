@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { setMockOptions } from "@/api/mock";
 import { mockViewport } from "@/layouts/testUtils";
 import { APPLICATIONS } from "@/mocks/applications";
@@ -158,6 +158,33 @@ describe("ApplicationListPage", () => {
         await waitForLoaded();
         expect(within(screen.getByRole("list", { name: "適用中の条件" })).getByText("種別：補助金")).toBeInTheDocument();
         expect(rowHeaders()[0]).toBe(target.number);
+    });
+
+    it("下の方の申請を開いて「戻る」で戻ると、同じ位置から見続けられる。並べ替えでは位置を動かさない", async () => {
+        let y = 0;
+        const scrollY = vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
+        const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(((_x: number, top: number) => {
+            y = top;
+        }) as typeof window.scrollTo);
+        try {
+            const { user, router } = await renderList();
+            y = 900;
+            await user.click(screen.getByRole("button", { name: /^受付番号/ }));
+            await waitForLoaded();
+            expect(y).toBe(900);
+
+            await user.click(screen.getByRole("link", { name: rowHeaders()[19] }));
+            await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/applications\/./));
+            expect(y).toBe(0);
+            await act(() => router.navigate(-1));
+            expect(router.state.location.pathname).toBe("/applications");
+            // 位置を戻せるのは、前に読み込んだ行をすぐに出しているため
+            expect(bodyRowCount()).toBe(20);
+            expect(y).toBe(900);
+        } finally {
+            scrollY.mockRestore();
+            scrollTo.mockRestore();
+        }
     });
 
     it("モバイルでは種別などの絞り込みをドロワーで行う", async () => {
