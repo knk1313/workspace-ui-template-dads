@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "@/test/axe";
@@ -118,6 +118,22 @@ describe("DatePicker", () => {
         await user.click(within(dialog).getByRole("button", { name: "前の月" }));
         await user.click(within(dialog).getByRole("button", { name: "前の月" }));
         expect(within(dialog).getByText("2025年12月")).toBeInTheDocument();
+    });
+
+    it("カレンダーの日の上でも、修飾キーを付けた矢印キーは受けず、ブラウザーの「戻る」（Alt+←、Macの⌘←）に任せる", async () => {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        render(<Controlled initial="2026-11-10" />);
+        await user.click(screen.getByRole("button", { name: "カレンダーを開く" }));
+        const day = document.activeElement!;
+        for (const modifier of [{ altKey: true }, { metaKey: true }, { ctrlKey: true }]) {
+            const event = createEvent.keyDown(day, { key: "ArrowLeft", ...modifier });
+            fireEvent(day, event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+        expect(day).toHaveFocus();
+        // Shift は年の移動に使うので、これまでどおり受ける
+        fireEvent.keyDown(day, { key: "PageDown", shiftKey: true });
+        expect(screen.getByText("2027年11月")).toBeInTheDocument();
     });
 
     it("矢印キー / PageUp / PageDown / Home / Endで移動し、Enterで選択して入力欄に戻る", async () => {

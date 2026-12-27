@@ -114,6 +114,8 @@ export function TabList({ children, className, ...props }: TabListProps) {
     const ref = useRef<HTMLDivElement>(null);
 
     function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+        // 修飾キー付きは受けない（Alt+←、Macの⌘← は、ブラウザーの「戻る」）
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
         const tabs = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
         const index = tabs.findIndex((t) => t === document.activeElement);
         if (tabs.length === 0 || index < 0) return;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "@/test/axe";
@@ -29,6 +29,20 @@ describe("Tabs", () => {
         expect(tabs[0]).toHaveClass("border-b-4", "border-primary", "font-bold", "text-primary");
         expect(tabs[1]).toHaveClass("border-b-4", "border-transparent");
         expect(screen.getByRole("tablist")).toHaveClass("border-b", "border-border");
+    });
+
+    it("修飾キーを付けた矢印キーは受けず、ブラウザーの「戻る」（Alt+←、Macの⌘←）に任せる", () => {
+        const onChange = vi.fn();
+        render(<Tabs label="詳細" items={items} defaultValue="history" onChange={onChange} />);
+        const tab = screen.getByRole("tab", { name: "履歴" });
+        tab.focus();
+        for (const modifier of [{ altKey: true }, { metaKey: true }, { ctrlKey: true }]) {
+            const event = createEvent.keyDown(tab, { key: "ArrowLeft", ...modifier });
+            fireEvent(tab, event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+        expect(tab).toHaveFocus();
+        expect(onChange).not.toHaveBeenCalled();
     });
 
     it("クリックで切り替え、onChangeを呼ぶ", async () => {

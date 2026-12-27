@@ -221,6 +221,8 @@ export function DatePicker({
     };
 
     const onGridKeyDown = (e: KeyboardEvent<HTMLElement>, ymd: Ymd) => {
+        // Shift 以外の修飾キー付きは受けない（Alt+←、Macの⌘← は、ブラウザーの「戻る」）
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
         let next: Ymd | undefined;
         switch (e.key) {
             case "ArrowRight":
