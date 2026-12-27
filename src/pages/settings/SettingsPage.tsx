@@ -59,7 +59,7 @@ export default function SettingsPage() {
     const tab: TabValue = TAB_VALUES.includes(tabParam as TabValue) ? (tabParam as TabValue) : "account";
 
     const selectTab = (next: string) => {
-        setSearchParams(next === "account" ? {} : { tab: next }, { replace: true });
+        setSearchParams(next === "account" ? {} : { tab: next }, { replace: true, preventScrollReset: true });
     };
 
     return (

@@ -223,7 +223,7 @@ function ApplicationForm({ mode, application }: { mode: "create" | "edit"; appli
         if (found.length === 0) {
             setReachedConfirm(true);
             // 履歴に積む（ブラウザーの「戻る」で入力の段階に戻る）
-            setSearchParams({ step: "confirm" }, { state: listState });
+            setSearchParams({ step: "confirm" }, { state: listState, preventScrollReset: true });
         }
     };
 
@@ -231,22 +231,12 @@ function ApplicationForm({ mode, application }: { mode: "create" | "edit"; appli
     // 直さないと、このあと確認へ進んだときに同じ URL が履歴に 2 つ並び、「修正する」で一つ戻っても確認の画面のままになる。
     const staleConfirmUrl = step === "input" && searchParams.get("step") === "confirm";
     useEffect(() => {
-        if (staleConfirmUrl) setSearchParams({}, { replace: true, state: listState });
+        if (staleConfirmUrl) setSearchParams({}, { replace: true, state: listState, preventScrollReset: true });
     }, [staleConfirmUrl, setSearchParams, listState]);
 
     useEffect(() => {
         if (leaveTo && !searchParams.get("step")) navigate(leaveTo, { replace: true, state: listState });
     }, [leaveTo, searchParams, navigate, listState]);
-
-    // フォームの間は、ブラウザーにスクロールの位置を復元させない。更新したあとは履歴を一つ戻ってから詳細へ移るため、
-    // 復元させると、詳細の画面が入力の段階の位置（途中）から表示される。段階を移ったときの位置は、見出しへのフォーカスで決まる。
-    useEffect(() => {
-        const previous = window.history.scrollRestoration;
-        window.history.scrollRestoration = "manual";
-        return () => {
-            window.history.scrollRestoration = previous;
-        };
-    }, []);
 
     // 確認の段階から入力の段階に戻る。確認の段階は入力から履歴に積んで来ているので、一つ戻る
     const backToInput = () => navigate(-1);
@@ -284,7 +274,7 @@ function ApplicationForm({ mode, application }: { mode: "create" | "edit"; appli
             invalidateApplications();
             setCreated(result);
             // 完了したら確認の段階を履歴から外す
-            setSearchParams({}, { replace: true, state: listState });
+            setSearchParams({}, { replace: true, state: listState, preventScrollReset: true });
         } catch (e) {
             // 確認画面に残り、入力内容を失わずに再送信できるようにする
             setSubmitError((e as Error).message);

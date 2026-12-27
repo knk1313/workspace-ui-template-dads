@@ -54,6 +54,9 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
     };
 }
 
+// scrollTo: 画面を移ったときの ScrollRestoration が使う（jsdom は「実装していない」と警告を出すだけ）。
+window.scrollTo = () => {};
+
 // scrollIntoView: リストボックスのキーボード操作で使う。
 if (typeof Element.prototype.scrollIntoView === "undefined") {
     Element.prototype.scrollIntoView = () => {};

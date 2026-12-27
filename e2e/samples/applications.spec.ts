@@ -59,6 +59,20 @@ test.describe("申請一覧の表", () => {
         expect(overflow).toBeLessThanOrEqual(0);
     });
 
+    test("下の方の申請を開いて「戻る」で戻ると、一覧の同じ位置から見続けられる", async ({ page }) => {
+        await waitForLoaded(page);
+        const last = page.locator("table tbody th a").last();
+        await last.click();
+        await expect(page).toHaveURL(/\/applications\/[^/]+$/);
+        await waitForLoaded(page);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/applications$/);
+        await expect(last).toBeInViewport();
+        await waitForLoaded(page);
+        await expect(last).toBeInViewport();
+    });
+
     test("行の操作メニューは表の外へはみ出しても切り取られず、どの項目も押せる", async ({ page }) => {
         const triggers = page.getByRole("button", { name: /^.+の操作$/ });
         for (const trigger of [triggers.first(), triggers.last()]) {
