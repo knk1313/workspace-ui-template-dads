@@ -104,7 +104,9 @@ export async function findClippedFocusRings(page: Page, steps: number): Promise<
     const clipped = new Set<string>();
     for (let i = 0; i < steps; i++) {
         await page.keyboard.press("Tab");
-        const result = await page.evaluate(() => {
+        const result = await page.evaluate(async () => {
+            // 部品は、フォーカスの次の描画で、枠が見える位置までスクロールする（Table の revealFocusRing）。それが済んでから測る
+            await new Promise((resolve) => requestAnimationFrame(resolve));
             const el = document.activeElement as HTMLElement | null;
             if (!el || el === document.body) return null;
             const cs = getComputedStyle(el);
