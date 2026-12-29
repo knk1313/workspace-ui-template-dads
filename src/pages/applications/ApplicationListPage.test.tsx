@@ -14,7 +14,7 @@ async function renderList(path = "/applications") {
 }
 
 async function waitForLoaded() {
-    await screen.findAllByRole("rowheader", undefined, { timeout: 2000 });
+    await screen.findAllByRole("rowheader");
 }
 
 // ヘッダーにも「検索」ボタンがあるので、一覧の検索フォームの中に限定する

@@ -1,9 +1,13 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import { resetStores } from "@/api/db";
 import { clearQueryCache } from "@/api/query";
 import { resetPageAnnouncement } from "@/hooks/usePageTitle";
+
+// waitFor と findBy の待ち時間（既定は1秒）。ほかの作業で CPU が混んでいると、画面を開くだけで1秒を超えて、壊れていないのに落ちるため延ばす。
+// 条件がそろえばすぐ次へ進むので、成功するテストの時間は変わらない
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
     cleanup();

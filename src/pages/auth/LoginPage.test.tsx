@@ -37,7 +37,7 @@ describe("LoginPage", () => {
         await user.type(screen.getByRole("textbox", { name: "メールアドレス" }), "sato.hanako@example.jp");
         await user.type(screen.getByLabelText("パスワード"), "password");
         await user.click(screen.getByRole("button", { name: "ログイン" }));
-        expect(await screen.findByText("ログインしました", {}, { timeout: 2000 })).toBeInTheDocument();
+        expect(await screen.findByText("ログインしました")).toBeInTheDocument();
         // 画面遷移はトランジションとして描画されるため、トーストより後になることがある。
         await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "ログイン" })).toBeNull());
         expect(screen.getByRole("banner")).toBeInTheDocument();
